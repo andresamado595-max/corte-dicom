@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es" data-type="software" data-motion>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <meta name="description" content="Estación de trabajo abierta para comparar imágenes DICOM, aplicar filtros y explorar sus histogramas.">
+  <meta name="theme-color" content="#f7f8f8">
+  <title>Corte DICOM · Visor de estudios</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al visor</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="./" aria-label="Corte DICOM, inicio"><svg class="brand-mark" aria-hidden="true" focusable="false"><use href="icons.svg#mark"></use></svg><span>Corte</span><b>DICOM</b></a>
+      <nav aria-label="Navegación principal">
+        <a class="nav-current" aria-current="page" href="#main"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#screen"></use></svg><span>Estación de trabajo</span></a>
+        <button type="button" id="open-guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#book"></use></svg><span>Guía de uso</span></button>
+      </nav>
+      <div class="session"><i></i>Sesión temporal</div>
+    </div>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <div class="hero page-intro" data-enter>
+      <div><h1>Visor DICOM</h1><p>Compara el estudio original con el resultado del procesamiento.</p></div>
+      <div class="intro-actions"><a href="#filters" class="jump-filters"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#sliders"></use></svg>Filtros</a><button type="button" id="open-file" class="btn primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#upload"></use></svg>Abrir DICOM</button></div>
+      <input id="file-input" type="file" accept=".dcm,.dicom,.ima,application/dicom,application/octet-stream" hidden>
+    </div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <div class="workbench">
+      <section id="viewer" class="card viewer" aria-label="Visualización del estudio">
+        <div class="study-head">
+          <div class="study-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#scan"></use></svg></div>
+          <div class="study-copy"><span class="source" id="study-source">Estudio de ejemplo</span><h2 id="study-title">Cargando estudio…</h2></div>
+          <button class="tool" id="open-info" type="button" aria-label="Ver datos de adquisición" title="Ver datos de adquisición"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#info"></use></svg></button>
+        </div>
+        <div class="viewbar">
+          <div class="view-switch" role="group" aria-label="Modo de visualización">
+            <button type="button" id="btn-compare" aria-pressed="true" aria-controls="compare-view"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#compare"></use></svg>Comparación</button>
+            <button type="button" id="btn-analysis" aria-pressed="false" aria-controls="analysis-view"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#grid"></use></svg>Análisis 2 × 3</button>
+          </div>
+          <span class="study-meta" id="study-meta"></span>
+        </div>
+        <div id="compare-view" class="scans">
+          <article class="scan-pane" aria-label="Original">
+              <div class="scan-head"><span class="scan-label"><i aria-hidden="true"></i>Original</span><span class="scan-format">8 BIT</span></div>
+              <div class="zoom-surface"><img id="original" alt="Imagen original normalizada"></div>
+              <div class="scan-foot"><span data-scan-meta></span><span data-scan-index></span></div>
+            </article>
+          <article class="scan-pane enhanced" aria-label="Procesada">
+              <div class="scan-head"><span class="scan-label"><i aria-hidden="true"></i>Procesada</span><span class="scan-format">8 BIT</span></div>
+              <div class="zoom-surface"><img id="result" alt="Imagen derivada con los filtros aplicados"></div>
+              <div class="scan-foot"><span data-scan-meta></span><span data-scan-index></span></div>
+            </article>
+        </div>
+        <div id="analysis-view" class="analysis" hidden>
+          <div class="analysis-cell"><h3>Original</h3><img id="originala" alt="Original"></div><div class="analysis-cell"><h3>Reducción de ruido</h3><img id="denoised" alt="Reducción de ruido"></div><div class="analysis-cell"><h3>Resultado</h3><img id="resulta" alt="Resultado"></div>
+          <div class="analysis-cell chart"><h3>Histograma original</h3><canvas id="hist-before" role="img" aria-label="Histograma original, intensidad frente a frecuencia de píxeles"></canvas></div><div class="analysis-cell chart"><h3>Histograma procesado</h3><canvas id="hist-after" role="img" aria-label="Histograma procesado, intensidad frente a frecuencia de píxeles"></canvas></div><div class="analysis-cell"><h3>Bordes de Canny</h3><img id="edges" alt="Bordes de Canny"></div>
+        </div>
+        <div class="viewer-tools">
+          <div class="frame-tools"><svg class="icon frame-icon" aria-hidden="true" focusable="false"><use href="icons.svg#layers"></use></svg><label for="frame-num">Corte</label><button class="tool" id="frame-prev" type="button" aria-label="Corte anterior" title="Corte anterior"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#prev"></use></svg></button><output for="frame-num" id="frame-label">—</output><button class="tool" id="frame-next" type="button" aria-label="Corte siguiente" title="Corte siguiente"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#next"></use></svg></button><input id="frame-num" type="range" value="1" min="1" max="1" aria-label="Seleccionar corte"></div>
+          <div class="image-tools"><button class="tool" id="zoom-out" type="button" aria-label="Reducir zoom" title="Reducir zoom"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#minus"></use></svg></button><span id="zoom-label">100 %</span><button class="tool" id="zoom-in" type="button" aria-label="Ampliar zoom" title="Ampliar zoom"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#plus"></use></svg></button><i></i><button class="tool" id="fullscreen" type="button" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#full"></use></svg></button><button class="tool" id="download" type="button" aria-label="Descargar la imagen procesada como PNG" title="Descargar la imagen procesada como PNG"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#download"></use></svg></button></div>
+        </div>
+      </section>
+      <aside class="card settings" id="filters" tabindex="-1" aria-labelledby="filters-title">
+        <div class="settings-head"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#sliders"></use></svg><h2 id="filters-title">Filtros de imagen</h2><button class="tool" id="reset" type="button" aria-label="Restablecer filtros" title="Restablecer filtros"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#reset"></use></svg></button></div>
+        <div class="settings-body">
+          <fieldset><legend>Reducción de ruido</legend>
+            <div class="slider-field">
+              <div class="field-row"><label for="median">Filtro de mediana</label><output id="median-val" for="median">3 × 3</output></div>
+              <input type="range" id="median" min="1" max="9" step="2" value="3">
+              <div class="range-ends" aria-hidden="true"><span>1 × 1</span><span>9 × 9</span></div>
+            </div>
+            <div class="slider-field">
+              <div class="field-row"><label for="nlm">Medias no locales</label><output id="nlm-val" for="nlm">5</output></div>
+              <input type="range" id="nlm" min="0" max="20" step="1" value="5">
+              <div class="range-ends" aria-hidden="true"><span>0</span><span>20</span></div>
+            </div>
+          </fieldset>
+          <fieldset><legend>Realce de imagen</legend>
+            <div class="slider-field">
+              <div class="field-row"><label for="clahe">Contraste local (CLAHE)</label><output id="clahe-val" for="clahe">2,0</output></div>
+              <input type="range" id="clahe" min="0" max="6" step="0.5" value="2">
+              <div class="range-ends" aria-hidden="true"><span>0</span><span>6</span></div>
+            </div>
+            <div class="switch-row"><label for="sharpen">Nitidez adicional</label><input type="checkbox" id="sharpen" role="switch"></div>
+          </fieldset>
+          <div class="map-row"><label for="colormap">Pseudocolor</label><div class="select-wrap"><select id="colormap"><option value="gray">Escala de grises</option><option value="bone">Hueso (Bone)</option><option value="jet">Térmico (Jet)</option><option value="ocean">Océano (Ocean)</option></select><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#chev"></use></svg></div></div>
+        </div>
+        <div class="apply-wrap"><button id="apply" type="button" class="btn primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#apply"></use></svg>Aplicar filtros</button></div>
+      </aside>
+    </div>
+    <footer class="workspace-status">
+      <div><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#circlecheck"></use></svg><span id="status" role="status" aria-live="polite">Preparando el estudio…</span></div>
+      <span class="purpose"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#flask"></use></svg>Uso docente e investigación</span>
+    </footer>
+  </main>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-header"><h2 id="guide-title">Guía de uso</h2><button class="tool" id="close-guide" type="button" aria-label="Cerrar la guía" title="Cerrar la guía"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#close"></use></svg></button></div>
+    <div class="dialog-content">
+      <h3>Abrir un estudio</h3><p>El visor comienza con un atlas de ejemplo. Usa <b>Abrir DICOM</b> para cargar un archivo monocromo. Si contiene varios fotogramas, recórrelos con el selector de corte.</p>
+      <h3>Comparar el procesamiento</h3><p>Ajusta la mediana, las medias no locales y el contraste. Pulsa <b>Aplicar filtros</b> para actualizar la imagen procesada. En <b>Análisis 2 × 3</b> puedes inspeccionar la limpieza intermedia, los bordes y ambos histogramas.</p>
+      <h3>Conservar la referencia</h3><p>La vista original muestra una copia normalizada a 8 bits. El botón de descarga guarda el resultado como PNG. El archivo DICOM de origen se conserva intacto.</p>
+      <h3>Ámbito de uso</h3><p>Herramienta docente sin validación para diagnóstico clínico. El realce puede amplificar ruido o introducir bordes aparentes. En Colab, los archivos se procesan en la máquina virtual de Google. Usa estudios de prueba o anonimizados.</p>
+      <button class="btn quiet" id="load-demo" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#layers"></use></svg>Cargar el estudio de ejemplo</button>
+    </div>
+  </dialog>
+  <dialog id="info-dialog" aria-labelledby="info-title">
+    <div class="dialog-header"><h2 id="info-title">Datos de adquisición</h2><button class="tool" id="close-info" type="button" aria-label="Cerrar los datos de adquisición" title="Cerrar los datos de adquisición"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#close"></use></svg></button></div>
+    <div class="dialog-content"><dl id="info-data"></dl></div>
+  </dialog>
+  <noscript>Activa JavaScript en tu navegador para utilizar el visor.</noscript>
+</body>
+</html>
