@@ -203,7 +203,8 @@
     });
     ctx.beginPath();
     ctx.moveTo(left, bottom);
-    counts.forEach((count, i) => ctx.lineTo(left + i / 255 * (right - left), bottom - count / maxCount * (bottom - top)));
+    const logMaximum = Math.log1p(maxCount);
+    counts.forEach((count, i) => ctx.lineTo(left + i / 255 * (right - left), bottom - Math.log1p(count) / logMaximum * (bottom - top)));
     ctx.lineTo(right, bottom); ctx.closePath();
     ctx.fillStyle = ink; ctx.globalAlpha = 0.33; ctx.fill();
     ctx.globalAlpha = 1; ctx.strokeStyle = ink; ctx.stroke();
@@ -213,7 +214,7 @@
       ctx.fillText(String(value), left + value / 255 * (right - left), height - 5);
     }
     const peak = counts.indexOf(Math.max(...counts));
-    canvas.setAttribute('aria-label', `Histograma de intensidades de 0 a 255. El nivel más frecuente es ${peak}, con ${numberFormat.format(counts[peak])} píxeles.`);
+    canvas.setAttribute('aria-label', `Histograma de intensidades de 0 a 255 con frecuencia en escala logarítmica. El nivel más frecuente es ${peak}, con ${numberFormat.format(counts[peak])} píxeles.`);
     canvas.setAttribute('role', 'img');
     canvas.title = `Frecuencia máxima de la escala común: ${numberFormat.format(maxCount)} píxeles`;
   }

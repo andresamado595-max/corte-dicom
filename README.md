@@ -20,7 +20,7 @@ Abre [el cuaderno en Colab](https://colab.research.google.com/github/andresamado
 ## Operaciones y formatos
 
 - La lectura usa `pydicom`. El motor aplica la transformación de modalidad cuando está disponible y normaliza cada fotograma a 8 bits como entrada de OpenCV.
-- La secuencia configurable utiliza mediana, medias no locales, CLAHE y nitidez. Los histogramas comparten escala en la vista web y representan intensidades antes del pseudocolor. Los bordes de Canny se calculan sobre el resultado en grises.
+- La secuencia configurable utiliza mediana, medias no locales, CLAHE y nitidez. Los histogramas web comparten una escala logarítmica de frecuencia y representan intensidades antes del pseudocolor. Los bordes de Canny se calculan sobre el resultado en grises.
 - Acepta DICOM Part 10 de 8 o 16 bits asignados, monocromos y con uno o varios fotogramas. Admite sintaxis nativas y RLE Lossless. Límite de 64 MiB por archivo y aproximadamente 4 megapíxeles por fotograma.
 - El servidor escucha en el propio equipo y conserva los estudios en memoria temporal. El PNG exportado es una imagen derivada de 8 bits. El motor mantiene los bytes del DICOM original intactos.
 - Herramienta para docencia e investigación. La visualización utiliza el rango de intensidad de cada fotograma y carece de validación para diagnóstico clínico. En Colab, los datos se procesan en una máquina virtual de Google. Usa archivos de prueba o desidentificados, incluidos los textos grabados en los píxeles.
